@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TourMap</title>
+    <title>TourMap - GPS</title>
     
     <!-- Шрифты и Иконки -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
     
-    <!-- Библиотека для создания скриншотов (чеков) -->
+    <!-- Библиотека для создания фото-чеков -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <style>
-        /* CSS Переменные для двух тем */
+        /* CSS Переменные (Светлая и Темная темы) */
         :root {
             --bg: #F3F4F6;
             --surface: #FFFFFF;
@@ -22,6 +22,7 @@
             --text-sec: #6B7280;
             --primary: #3B82F6;
             --primary-hover: #2563EB;
+            --success: #10B981;
             --danger: #EF4444;
             --border: #E5E7EB;
             --radius-lg: 24px;
@@ -29,6 +30,7 @@
             --radius-sm: 12px;
             --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             --receipt-bg: #FFFBEB;
+            --route-color: rgba(59, 130, 246, 0.7);
         }
 
         [data-theme="dark"] {
@@ -40,39 +42,25 @@
             --primary: #60A5FA;
             --primary-hover: #3B82F6;
             --border: #374151;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
             --receipt-bg: #2D3748;
+            --route-color: rgba(96, 165, 250, 0.8);
         }
 
         /* Базовые стили */
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            transition: background-color 0.3s ease, color 0.3s ease;
-            overflow-x: hidden;
-        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); transition: background-color 0.3s, color 0.3s; overflow-x: hidden; }
 
-        /* Анимации и управление экранами */
         @keyframes fadeIn {
             from { opacity: 0; transform: scale(0.98) translateY(10px); }
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
 
         .view {
-            display: none;
-            min-height: 100vh;
-            padding: 24px 20px 180px 20px;
-            max-width: 600px;
-            margin: 0 auto;
+            display: none; min-height: 100vh; padding: 24px 20px 220px 20px;
+            max-width: 600px; margin: 0 auto;
         }
-
-        .view.active {
-            display: flex;
-            flex-direction: column;
-            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
+        .view.active { display: flex; flex-direction: column; animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
         /* Header */
         .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
@@ -84,17 +72,16 @@
         }
         .icon-btn:active { transform: scale(0.9); }
 
-        /* Элементы управления */
+        /* Кнопки */
         .btn {
             background: var(--primary); color: #fff; border: none; padding: 16px 24px;
-            border-radius: var(--radius-md); font-size: 16px; font-weight: 600; font-family: 'Inter', sans-serif;
-            display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-            transition: 0.2s ease; width: 100%;
+            border-radius: var(--radius-md); font-size: 16px; font-weight: 600; display: flex;
+            align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: 0.2s ease; width: 100%;
         }
         .btn:active { transform: scale(0.96); background: var(--primary-hover); }
         .btn-outline { background: transparent; color: var(--text-main); border: 2px solid var(--border); }
         .btn-danger { background: var(--danger); }
-
+        
         .fab {
             position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
             width: calc(100% - 40px); max-width: 560px; z-index: 100; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
@@ -107,31 +94,24 @@
             border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg);
         }
 
-        .segmented-control {
-            display: flex; background: var(--surface-alt); border-radius: var(--radius-sm);
-            padding: 4px; border: 1px solid var(--border);
+        /* Панель статистики в пути */
+        .stats-panel {
+            display: flex; justify-content: space-between; background: var(--surface);
+            padding: 16px; border-radius: var(--radius-md); box-shadow: var(--shadow);
+            border: 1px solid var(--border); margin-bottom: 16px; align-items: center;
         }
-        .segment {
-            flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 600;
-            color: var(--text-sec); cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .segment.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .stat-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+        .stat-item:not(:last-child) { border-right: 1px solid var(--border); }
+        .stat-val { font-weight: 700; font-size: 18px; color: var(--primary); display: flex; align-items: center; gap: 4px; }
+        .stat-label { font-size: 12px; color: var(--text-sec); font-weight: 600; text-transform: uppercase; }
 
-        /* Кастомный слайдер (range) */
+        /* Кастомный слайдер */
         input[type="range"] {
-            -webkit-appearance: none; width: 100%; height: 6px;
-            background: var(--border); border-radius: 4px; outline: none; margin: 0 8px;
+            -webkit-appearance: none; width: 100%; height: 6px; background: var(--border); border-radius: 4px; outline: none; margin: 0 12px;
         }
         input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none; appearance: none;
-            width: 20px; height: 20px; border-radius: 50%;
-            background: var(--primary); cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 2px solid #fff;
-        }
-
-        .step-info {
-            background: var(--surface); padding: 16px; border-radius: var(--radius-md);
-            margin-bottom: 16px; font-size: 14px; line-height: 1.5; box-shadow: var(--shadow); border: 1px solid var(--border);
+            -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%;
+            background: var(--primary); cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 2px solid #fff;
         }
 
         /* Контейнер Карты */
@@ -142,47 +122,22 @@
         .map-wrapper img { width: 100%; height: auto; display: block; }
         .map-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; cursor: crosshair; }
 
+        /* SVG Слой для рисования маршрута */
+        svg.drawing-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;
+        }
+
         /* Метка человека (Где я) */
         .person-marker {
             position: absolute; width: 36px; height: 36px; background: var(--primary); color: #fff;
-            border-radius: 50%; transform: translate(-50%, -100%);
+            border-radius: 50%; transform: translate(-50%, -50%); /* По центру */
             display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            z-index: 25; border: 2px solid #fff; pointer-events: none; transition: left 0.3s ease, top 0.3s ease;
+            z-index: 25; border: 2px solid #fff; pointer-events: none; transition: left 0.5s linear, top 0.5s linear, transform 0.5s ease;
         }
-        .person-marker::after {
-            content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
-            border-width: 6px 6px 0; border-style: solid; border-color: #fff transparent transparent transparent;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
-            70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-        }
-        .person-marker.pulse { animation: pulse 2s infinite; }
-
-        /* Размытые квадраты "Был здесь" */
-        .visited-square {
-            position: absolute; transform: translate(-50%, -50%);
-            background: rgba(120, 120, 120, 0.2); 
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            border: 2px solid rgba(255, 255, 255, 0.4); border-radius: var(--radius-sm); z-index: 15;
-            display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        
-        .visited-text {
-            color: #ffffff;
-            font-weight: 700;
-            text-align: center;
-            line-height: 1.1;
-            text-shadow: 0px 1px 4px rgba(0,0,0,0.8);
-            user-select: none;
-            pointer-events: none;
-        }
-
-        .close-btn {
-            position: absolute; top: -10px; right: -10px; background: var(--danger); color: #fff;
-            border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
-            font-size: 16px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); pointer-events: auto; z-index: 30;
+        /* Указатель направления */
+        .person-marker::before {
+            content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+            border-width: 0 6px 8px 6px; border-style: solid; border-color: transparent transparent var(--primary) transparent;
         }
 
         /* Чек (Результаты) */
@@ -192,23 +147,17 @@
         }
         .receipt-container::after {
             content: ''; position: absolute; bottom: -8px; left: 0; right: 0; height: 8px;
-            background-size: 16px 16px; background-image: radial-gradient(circle at 8px 8px, transparent 8px, var(--receipt-bg) 9px);
-            transform: rotate(180deg);
+            background-size: 16px 16px; background-image: radial-gradient(circle at 8px 8px, transparent 8px, var(--receipt-bg) 9px); transform: rotate(180deg);
         }
         .receipt-header { text-align: center; border-bottom: 2px dashed var(--border); padding-bottom: 16px; margin-bottom: 16px; font-family: monospace; font-size: 18px; font-weight: bold; }
-        .receipt-stat { display: flex; justify-content: space-between; margin-bottom: 12px; font-family: monospace; font-size: 16px; }
-        
-        .mini-map-preview {
-            position: relative; width: 100%; border-radius: 8px; overflow: hidden;
-            border: 1px solid var(--border); margin-top: 16px;
-        }
+        .receipt-stat { display: flex; justify-content: space-between; margin-bottom: 12px; font-family: monospace; font-size: 16px; border-bottom: 1px dotted rgba(0,0,0,0.1); padding-bottom: 4px; }
+        .mini-map-preview { position: relative; width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-top: 16px; }
 
         /* Карточки на главной */
         .cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
         .route-card {
             background: var(--surface); border-radius: var(--radius-lg); padding: 16px;
-            box-shadow: var(--shadow); display: flex; gap: 16px; align-items: center; border: 1px solid var(--border);
-            position: relative;
+            box-shadow: var(--shadow); display: flex; gap: 16px; align-items: center; border: 1px solid var(--border); position: relative;
         }
         .route-card-img { width: 80px; height: 80px; border-radius: var(--radius-sm); object-fit: cover; background: var(--border); }
         .route-card-info { flex: 1; }
@@ -217,8 +166,7 @@
         
         .delete-btn {
             background: var(--surface-alt); border: 1px solid var(--border); color: var(--danger);
-            border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
-            cursor: pointer; transition: 0.2s ease;
+            border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s;
         }
         .delete-btn:active { transform: scale(0.9); }
     </style>
@@ -234,12 +182,10 @@
             </div>
         </div>
         
-        <div id="routes-container" class="cards-grid">
-            <!-- Сюда будут загружаться карты из LocalStorage -->
-        </div>
+        <div id="routes-container" class="cards-grid"></div>
 
         <button class="btn fab" onclick="document.getElementById('file-input').click()">
-            <span class="material-symbols-outlined">add_location_alt</span> Добавить карту
+            <span class="material-symbols-outlined">add_location_alt</span> Новая карта
         </button>
         <input type="file" id="file-input" accept="image/*" hidden onchange="handleImageUpload(event)">
     </div>
@@ -250,12 +196,12 @@
             <div class="icon-btn" onclick="switchView('view-home')">
                 <span class="material-symbols-outlined">close</span>
             </div>
-            <h1>Старт</h1>
+            <h1>Старт маршрута</h1>
             <div style="width:48px;"></div>
         </div>
 
-        <div class="step-info">
-            <b>Шаг 1:</b> Нажмите на карту, чтобы поставить метку на ваше текущее местоположение. Если промахнулись — нажмите на крестик и поставьте заново.
+        <div style="background: var(--surface); padding: 16px; border-radius: var(--radius-md); margin-bottom: 16px; font-size: 14px; border: 1px solid var(--border);">
+            Нажмите на карту, чтобы установить ваше <b>текущее местоположение</b>. После старта приложение будет автоматически отслеживать шаги с помощью GPS.
         </div>
 
         <div class="map-wrapper" id="setup-wrapper">
@@ -264,62 +210,66 @@
         </div>
 
         <div class="bottom-bar">
-            <button class="btn" onclick="startNavigation()">Перейти к навигации</button>
+            <button class="btn" onclick="startNavigation()">
+                <span class="material-symbols-outlined">play_arrow</span> Начать движение
+            </button>
         </div>
     </div>
 
-    <!-- Экран 3: Навигация -->
+    <!-- Экран 3: Навигация (GPS) -->
     <div id="view-nav" class="view">
         <div class="header">
             <h1>В пути</h1>
-            <div style="display:flex; align-items:center; background:var(--surface); padding:8px 16px; border-radius:20px; box-shadow:var(--shadow); border:1px solid var(--border); font-weight:600;">
-                <span class="material-symbols-outlined" style="margin-right:6px; font-size:20px;">timer</span>
-                <span id="nav-timer">00:00</span>
+            <!-- Индикатор GPS -->
+            <div id="gps-status" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--success); background:var(--surface); padding:6px 12px; border-radius:20px; border:1px solid var(--border);">
+                <span class="material-symbols-outlined" style="font-size:16px;">satellite_alt</span> GPS Активен
             </div>
         </div>
 
-        <div class="step-info" id="nav-hint">
-            Поставьте размытый квадрат на место, где вы уже были.
+        <!-- Панель статистики -->
+        <div class="stats-panel">
+            <div class="stat-item">
+                <span class="stat-val" id="nav-timer"><span class="material-symbols-outlined" style="font-size:20px;">timer</span> 00:00</span>
+                <span class="stat-label">Время</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-val" id="nav-steps"><span class="material-symbols-outlined" style="font-size:20px;">directions_walk</span> 0</span>
+                <span class="stat-label">Шаги</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-val" id="nav-dist"><span class="material-symbols-outlined" style="font-size:20px;">straighten</span> 0м</span>
+                <span class="stat-label">Дистанция</span>
+            </div>
         </div>
 
         <div class="map-wrapper" id="nav-wrapper">
             <img id="nav-img" src="" alt="Map">
-            <!-- Контейнер для размытых квадратов -->
-            <div id="visited-squares-container"></div>
-            <!-- Слой кликов -->
-            <div class="map-overlay" onclick="handleNavClick(event)"></div>
+            <!-- Слой для линии маршрута -->
+            <svg class="drawing-layer" id="nav-svg">
+                <polyline id="nav-route-line" fill="none" stroke="var(--route-color)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <!-- Маркер пользователя -->
-            <div id="nav-person-marker" class="person-marker pulse">
-                <span class="material-symbols-outlined" style="font-size: 20px;">accessibility_new</span>
+            <div id="nav-person-marker" class="person-marker">
+                <span class="material-symbols-outlined" style="font-size: 20px;">person</span>
             </div>
         </div>
 
         <div class="bottom-bar">
-            <!-- Переключатель инструментов -->
-            <div class="segmented-control">
-                <div class="segment active" id="tool-blur" onclick="selectTool('blur')">
-                    <span class="material-symbols-outlined">blur_on</span> Я был здесь
-                </div>
-                <div class="segment" id="tool-move" onclick="selectTool('move')">
-                    <span class="material-symbols-outlined">my_location</span> Где я
-                </div>
-            </div>
-
-            <!-- Слайдер размера квадрата -->
-            <div id="size-slider-container" style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px;">
-                <label style="font-size: 14px; font-weight: 500; color: var(--text-sec); display: flex; justify-content: space-between; align-items: center;">
-                    <span>Размер отметки "Я был здесь":</span>
-                    <span style="font-weight: 700; color: var(--text-main);"><span id="blur-size-display">50</span>px</span>
+            <!-- Калибровка скорости движения по карте -->
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <label style="font-size: 12px; font-weight: 600; color: var(--text-sec); display: flex; justify-content: space-between;">
+                    <span>Калибровка движения на карте</span>
+                    <span id="scale-display">Обычная</span>
                 </label>
                 <div style="display: flex; align-items: center;">
-                    <span style="font-size: 12px; color: var(--text-sec); font-weight: 600;">Мал.</span>
-                    <input type="range" id="blur-size-slider" min="30" max="100" value="50" oninput="updateBlurSize(this.value)">
-                    <span style="font-size: 12px; color: var(--text-sec); font-weight: 600;">Бол.</span>
+                    <span class="material-symbols-outlined" style="font-size: 16px; color: var(--text-sec);">directions_walk</span>
+                    <input type="range" id="gps-scale-slider" min="1" max="10" value="5" oninput="updateGpsScale(this.value)">
+                    <span class="material-symbols-outlined" style="font-size: 16px; color: var(--text-sec);">directions_run</span>
                 </div>
             </div>
 
             <button class="btn btn-danger" onclick="endNavigation()">
-                <span class="material-symbols-outlined">flag</span> Закончить маршрут
+                <span class="material-symbols-outlined">flag</span> Завершить маршрут
             </button>
         </div>
     </div>
@@ -327,56 +277,66 @@
     <!-- Экран 4: Чек / Итоги -->
     <div id="view-receipt" class="view">
         <div class="header">
-            <h1>Итоги</h1>
+            <h1>Итоги маршрута</h1>
         </div>
 
-        <!-- Контейнер, который будет сохранен как фото -->
+        <!-- Контейнер для сохранения фото -->
         <div id="receipt-content" class="receipt-container">
-            <div class="receipt-header">TOURMAP - ЧЕК</div>
+            <div class="receipt-header">TOURMAP - МАРШРУТ</div>
             <div class="receipt-stat"><span>Время в пути:</span> <strong id="rec-time">00:00</strong></div>
-            <div class="receipt-stat"><span>Посещено мест:</span> <strong id="rec-marks">0</strong></div>
+            <div class="receipt-stat"><span>Пройдено шагов:</span> <strong id="rec-steps">0</strong></div>
+            <div class="receipt-stat"><span>Дистанция:</span> <strong id="rec-dist">0 м</strong></div>
             
-            <div style="margin-top: 16px; border-top: 1px dashed var(--border); padding-top: 16px; text-align: center;">
-                <p style="font-size: 14px; margin-bottom: 8px; font-weight: 600;">Ваша карта:</p>
+            <div style="margin-top: 20px; text-align: center;">
+                <p style="font-size: 14px; margin-bottom: 8px; font-weight: 600;">Ваш пройденный путь:</p>
                 <div id="rec-map-preview" class="mini-map-preview">
-                    <!-- Сюда скопируется карта из навигации -->
+                    <!-- Сюда скопируется карта с нарисованной линией -->
                 </div>
             </div>
         </div>
 
         <div class="bottom-bar" style="position: static; padding: 0; box-shadow: none; background: transparent; transform: none; width: 100%;">
             <button class="btn btn-outline" id="btn-save-photo" onclick="saveAsPhoto()">
-                <span class="material-symbols-outlined">photo_camera</span> Сохранить чек как фото
+                <span class="material-symbols-outlined">photo_camera</span> Скачать фото-чек
             </button>
             <button class="btn" onclick="saveAndExit()">
-                <span class="material-symbols-outlined">save</span> Выйти и сохранить
+                <span class="material-symbols-outlined">save</span> Выйти и сохранить в карты
             </button>
         </div>
     </div>
 
     <script>
-        /* --- Состояние --- */
+        /* --- Глобальное состояние --- */
         let state = {
             theme: 'light',
             routes: [], // Массив сохраненных карт
             currentImgBase64: null,
-            personLocation: null,
-            visitedSquares: [],
-            currentTool: 'blur',
-            blurSize: 50, // Дефолтный размер (уменьшен)
+            imgWidth: 0,
+            imgHeight: 0,
+            
+            personLocation: null, // {x: %, y: %}
+            routePoints: [], // Массив точек маршрута [{x, y}]
+            rotationAngle: 0, // Угол поворота маркера
+            
             navTimer: null,
-            navSeconds: 0
+            navSeconds: 0,
+            steps: 0,
+            distance: 0,
+            
+            // Настройки GPS
+            gpsWatchId: null,
+            simInterval: null,
+            lastLat: null,
+            lastLon: null,
+            gpsScale: 0.5 // Коэффициент перевода метров в % смещения по картинке
         };
 
-        /* --- Инициализация при загрузке --- */
         window.onload = () => {
             if (localStorage.getItem('tourmap_theme') === 'dark') toggleTheme(true);
             
-            const savedRoutes = localStorage.getItem('tourmap_routes');
-            if (savedRoutes) {
-                try {
-                    state.routes = JSON.parse(savedRoutes);
-                } catch(e) { console.error("Ошибка чтения памяти"); }
+            const saved = localStorage.getItem('tourmap_routes');
+            if (saved) {
+                try { state.routes = JSON.parse(saved); } catch(e) {}
             }
             renderRoutes();
         };
@@ -391,7 +351,6 @@
         function toggleTheme(forceDark = false) {
             const body = document.body;
             const isDark = forceDark || body.getAttribute('data-theme') !== 'dark';
-            
             if (isDark) {
                 body.setAttribute('data-theme', 'dark');
                 document.getElementById('theme-icon').innerText = 'dark_mode';
@@ -403,7 +362,7 @@
             }
         }
 
-        /* --- Загрузка и сжатие фото --- */
+        /* --- Загрузка фото --- */
         function handleImageUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -413,42 +372,29 @@
                 const img = new Image();
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    const MAX_SIZE = 1200;
-                    let width = img.width;
-                    let height = img.height;
+                    const MAX = 1200;
+                    let w = img.width, h = img.height;
+                    if (w > h && w > MAX) { h *= MAX/w; w = MAX; } 
+                    else if (h > MAX) { w *= MAX/h; h = MAX; }
 
-                    if (width > height && width > MAX_SIZE) {
-                        height *= MAX_SIZE / width;
-                        width = MAX_SIZE;
-                    } else if (height > MAX_SIZE) {
-                        width *= MAX_SIZE / height;
-                        height = MAX_SIZE;
-                    }
-
-                    canvas.width = width;
-                    canvas.height = height;
+                    canvas.width = w; canvas.height = h;
                     const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, w, h);
                     
-                    const base64Url = canvas.toDataURL('image/jpeg', 0.7);
+                    state.currentImgBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    state.imgWidth = w;
+                    state.imgHeight = h;
+                    
+                    // Настройка SVG под оригинальные размеры картинки (чтобы линии не искажались)
+                    document.getElementById('nav-svg').setAttribute('viewBox', `0 0 ${w} ${h}`);
+                    document.getElementById('nav-route-line').setAttribute('points', '');
 
-                    state.currentImgBase64 = base64Url;
                     state.personLocation = null;
-                    state.visitedSquares = [];
-                    state.navSeconds = 0;
-                    state.currentTool = 'blur';
-                    state.blurSize = 50;
+                    state.routePoints = [];
                     
-                    document.getElementById('blur-size-slider').value = 50;
-                    document.getElementById('blur-size-display').innerText = 50;
-                    
-                    selectTool('blur');
-
-                    document.getElementById('setup-img').src = base64Url;
-                    document.getElementById('nav-img').src = base64Url;
-                    
+                    document.getElementById('setup-img').src = state.currentImgBase64;
+                    document.getElementById('nav-img').src = state.currentImgBase64;
                     document.getElementById('setup-overlay').innerHTML = '';
-                    document.getElementById('visited-squares-container').innerHTML = '';
                     
                     switchView('view-setup');
                 };
@@ -460,163 +406,189 @@
 
         /* --- Шаг 1: Установка "Где я" --- */
         function placeSetupMarker(e) {
-            if (state.personLocation || e.target.closest('.close-btn')) return;
-
             const rect = e.currentTarget.getBoundingClientRect();
             const x = ((e.clientX - rect.left) / rect.width) * 100;
             const y = ((e.clientY - rect.top) / rect.height) * 100;
             
             state.personLocation = { x, y };
-            renderSetupMarker();
-        }
-
-        function renderSetupMarker() {
             const overlay = document.getElementById('setup-overlay');
-            overlay.innerHTML = '';
-            
-            if (state.personLocation) {
-                const marker = document.createElement('div');
-                marker.className = 'person-marker pulse';
-                marker.style.left = `${state.personLocation.x}%`;
-                marker.style.top = `${state.personLocation.y}%`;
-                marker.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">accessibility_new</span>';
-
-                const closeBtn = document.createElement('div');
-                closeBtn.className = 'close-btn';
-                closeBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">close</span>';
-                closeBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    state.personLocation = null;
-                    renderSetupMarker();
-                };
-
-                marker.appendChild(closeBtn);
-                overlay.appendChild(marker);
-            }
+            overlay.innerHTML = `<div class="person-marker" style="left: ${x}%; top: ${y}%;"><span class="material-symbols-outlined" style="font-size:20px;">person</span></div>`;
         }
 
-        /* --- Навигация --- */
+        /* --- Навигация и GPS --- */
         function startNavigation() {
-            if (!state.personLocation) {
-                alert('Пожалуйста, установите ваше начальное положение на карте.');
-                return;
-            }
+            if (!state.personLocation) return alert('Установите начальную точку на карте!');
             
-            const navMarker = document.getElementById('nav-person-marker');
-            navMarker.style.left = `${state.personLocation.x}%`;
-            navMarker.style.top = `${state.personLocation.y}%`;
-            navMarker.style.display = 'flex';
-
+            // Сброс статистики
+            state.routePoints = [{...state.personLocation}];
+            state.steps = 0;
+            state.distance = 0;
+            state.navSeconds = 0;
+            state.rotationAngle = 0;
+            
+            updateStatsUI();
+            updateMarkerAndRoute();
             switchView('view-nav');
             
-            state.navSeconds = 0;
-            document.getElementById('nav-timer').innerText = '00:00';
+            // Таймер
             clearInterval(state.navTimer);
             state.navTimer = setInterval(() => {
                 state.navSeconds++;
-                const m = String(Math.floor(state.navSeconds / 60)).padStart(2, '0');
-                const s = String(state.navSeconds % 60).padStart(2, '0');
-                document.getElementById('nav-timer').innerText = `${m}:${s}`;
+                updateStatsUI();
             }, 1000);
+
+            // Инициализация GPS
+            startTracking();
         }
 
-        function selectTool(tool) {
-            state.currentTool = tool;
-            document.getElementById('tool-blur').classList.toggle('active', tool === 'blur');
-            document.getElementById('tool-move').classList.toggle('active', tool === 'move');
-            
-            const hint = document.getElementById('nav-hint');
-            const sizeContainer = document.getElementById('size-slider-container');
-            
-            if (tool === 'blur') {
-                hint.innerText = "Нажмите на карту, чтобы поставить отметку на место, где вы уже были.";
-                sizeContainer.style.display = 'flex';
+        function startTracking() {
+            // Проверка поддержки GPS
+            if ("geolocation" in navigator) {
+                state.gpsWatchId = navigator.geolocation.watchPosition(
+                    (position) => {
+                        handleGpsUpdate(position.coords.latitude, position.coords.longitude);
+                        document.getElementById('gps-status').innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">satellite_alt</span> GPS Активен';
+                        document.getElementById('gps-status').style.color = 'var(--success)';
+                    },
+                    (error) => {
+                        console.warn("GPS Ошибка:", error);
+                        enableSimulationMode(); // Резервный режим
+                    },
+                    { enableHighAccuracy: true, maximumAge: 2000, timeout: 5000 }
+                );
             } else {
-                hint.innerText = "Нажмите на карту, чтобы переместить метку 'Где я'.";
-                sizeContainer.style.display = 'none';
+                enableSimulationMode();
             }
         }
 
-        function updateBlurSize(val) {
-            state.blurSize = parseInt(val);
-            document.getElementById('blur-size-display').innerText = val;
-        }
+        /* Симуляция, если нет GPS (для показа работы) */
+        function enableSimulationMode() {
+            document.getElementById('gps-status').innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">warning</span> Режим симуляции';
+            document.getElementById('gps-status').style.color = '#F59E0B'; // Оранжевый
 
-        function handleNavClick(e) {
-            if(e.target.closest('.close-btn')) return;
-
-            const rect = e.currentTarget.getBoundingClientRect();
-            const x = ((e.clientX - rect.left) / rect.width) * 100;
-            const y = ((e.clientY - rect.top) / rect.height) * 100;
-
-            if (state.currentTool === 'blur') {
-                state.visitedSquares.push({ id: Date.now(), x, y, size: state.blurSize });
-                renderVisitedSquares();
-            } else if (state.currentTool === 'move') {
-                state.personLocation = { x, y };
-                const navMarker = document.getElementById('nav-person-marker');
-                navMarker.style.left = `${x}%`;
-                navMarker.style.top = `${y}%`;
-            }
-        }
-
-        function renderVisitedSquares() {
-            const container = document.getElementById('visited-squares-container');
-            container.innerHTML = '';
+            clearInterval(state.simInterval);
+            let angle = Math.random() * Math.PI * 2;
             
-            state.visitedSquares.forEach(sq => {
-                const div = document.createElement('div');
-                div.className = 'visited-square';
-                div.style.left = `${sq.x}%`;
-                div.style.top = `${sq.y}%`;
-                div.style.width = `${sq.size}px`;
-                div.style.height = `${sq.size}px`;
-
-                // Текст "я был здесь" с динамическим размером шрифта под размер квадрата
-                const textSpan = document.createElement('span');
-                textSpan.className = 'visited-text';
-                textSpan.innerHTML = 'я был<br>здесь';
+            state.simInterval = setInterval(() => {
+                // Плавное изменение направления
+                angle += (Math.random() - 0.5) * 0.5;
+                // Имитация прохождения ~2 метров
+                const moveMeters = 2 + Math.random(); 
                 
-                // Просчет шрифта: чем больше квадрат, тем больше текст (от 8px до ~20px)
-                const calculatedFontSize = Math.max(8, sq.size * 0.2); 
-                textSpan.style.fontSize = calculatedFontSize + 'px';
-                div.appendChild(textSpan);
+                const dx = Math.cos(angle) * moveMeters;
+                const dy = Math.sin(angle) * moveMeters;
+                
+                processMovement(dx, dy, moveMeters);
+            }, 3000); // Каждые 3 секунды
+        }
 
-                // Кнопка удаления квадрата
-                const closeBtn = document.createElement('div');
-                closeBtn.className = 'close-btn';
-                closeBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">close</span>';
-                closeBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    state.visitedSquares = state.visitedSquares.filter(s => s.id !== sq.id);
-                    renderVisitedSquares();
-                };
+        /* Логика обработки реального GPS */
+        function handleGpsUpdate(lat, lon) {
+            if (!state.lastLat || !state.lastLon) {
+                state.lastLat = lat;
+                state.lastLon = lon;
+                return;
+            }
 
-                div.appendChild(closeBtn);
-                container.appendChild(div);
-            });
+            // Расстояние в метрах (формула гаверсинусов)
+            const R = 6371e3; // радиус Земли
+            const rad = Math.PI / 180;
+            const dLat = (lat - state.lastLat) * rad;
+            const dLon = (lon - state.lastLon) * rad;
+            const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(state.lastLat*rad)*Math.cos(lat*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const metersMoved = R * c;
+
+            if (metersMoved > 1) { // Игнорируем микро-погрешности до 1 метра
+                // Вычисляем угол для отрисовки по карте (приближенно)
+                const dy = (lat - state.lastLat) * 111000; // метры по Y
+                const dx = (lon - state.lastLon) * 111000 * Math.cos(state.lastLat * rad); // метры по X
+                
+                processMovement(dx, -dy, metersMoved); // -dy потому что экранные координаты Y идут вниз
+                
+                state.lastLat = lat;
+                state.lastLon = lon;
+            }
+        }
+
+        /* Общая логика перемещения маркера и отрисовки линии */
+        function processMovement(dxMeters, dyMeters, totalMeters) {
+            // Обновляем статистику
+            state.distance += totalMeters;
+            state.steps += Math.floor(totalMeters / 0.75); // Средний шаг 75см
+
+            // Вычисляем угол (для поворота маркера)
+            state.rotationAngle = Math.atan2(dyMeters, dxMeters) * (180 / Math.PI) + 90; // +90 чтобы указывал вперед
+
+            // Переводим метры в проценты смещения по картинке
+            const moveXPercent = dxMeters * state.gpsScale;
+            const moveYPercent = dyMeters * state.gpsScale;
+
+            // Обновляем текущую позицию (ограничиваем краями от 0 до 100)
+            state.personLocation.x = Math.max(0, Math.min(100, state.personLocation.x + moveXPercent));
+            state.personLocation.y = Math.max(0, Math.min(100, state.personLocation.y + moveYPercent));
+
+            state.routePoints.push({...state.personLocation});
+
+            updateStatsUI();
+            updateMarkerAndRoute();
+        }
+
+        function updateMarkerAndRoute() {
+            // Двигаем и вращаем маркер
+            const navMarker = document.getElementById('nav-person-marker');
+            navMarker.style.left = `${state.personLocation.x}%`;
+            navMarker.style.top = `${state.personLocation.y}%`;
+            navMarker.style.transform = `translate(-50%, -50%) rotate(${state.rotationAngle}deg)`;
+
+            // Рисуем линию (переводим % обратно в пиксели для SVG)
+            const polyline = document.getElementById('nav-route-line');
+            const pointsStr = state.routePoints.map(p => {
+                const px = (p.x / 100) * state.imgWidth;
+                const py = (p.y / 100) * state.imgHeight;
+                return `${px},${py}`;
+            }).join(' ');
+            polyline.setAttribute('points', pointsStr);
+        }
+
+        function updateStatsUI() {
+            const m = String(Math.floor(state.navSeconds / 60)).padStart(2, '0');
+            const s = String(state.navSeconds % 60).padStart(2, '0');
+            document.getElementById('nav-timer').innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;">timer</span> ${m}:${s}`;
+            document.getElementById('nav-steps').innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;">directions_walk</span> ${state.steps}`;
+            document.getElementById('nav-dist').innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;">straighten</span> ${Math.floor(state.distance)}м`;
+        }
+
+        function updateGpsScale(val) {
+            // Конвертируем значение 1-10 в множитель масштаба
+            const labels = ["Очень медленно", "Медленно", "Обычная", "Быстро", "Очень быстро"];
+            document.getElementById('scale-display').innerText = labels[Math.floor((val-1)/2)] || "Обычная";
+            state.gpsScale = val * 0.1; 
         }
 
         /* --- Итоги и Сохранение чека --- */
         function endNavigation() {
             clearInterval(state.navTimer);
+            if (state.gpsWatchId) navigator.geolocation.clearWatch(state.gpsWatchId);
+            clearInterval(state.simInterval);
 
+            // Перенос данных в чек
             const m = String(Math.floor(state.navSeconds / 60)).padStart(2, '0');
             const s = String(state.navSeconds % 60).padStart(2, '0');
             
             document.getElementById('rec-time').innerText = `${m}:${s}`;
-            document.getElementById('rec-marks').innerText = state.visitedSquares.length;
+            document.getElementById('rec-steps').innerText = state.steps;
+            document.getElementById('rec-dist').innerText = `${Math.floor(state.distance)} м`;
 
+            // Копируем карту И НАРИСОВАННУЮ ЛИНИЮ в чек
             const previewContainer = document.getElementById('rec-map-preview');
             previewContainer.innerHTML = ''; 
             
             const mapClone = document.getElementById('nav-wrapper').cloneNode(true);
             
-            const clickOverlay = mapClone.querySelector('.map-overlay');
-            if(clickOverlay) clickOverlay.remove();
-            
-            const closeBtns = mapClone.querySelectorAll('.close-btn');
-            closeBtns.forEach(btn => btn.remove());
+            // Убираем сам маркер (человечка), оставляем только линию пути
+            const marker = mapClone.querySelector('.person-marker');
+            if(marker) marker.remove();
             
             mapClone.style.marginBottom = '0';
             mapClone.style.boxShadow = 'none';
@@ -629,31 +601,24 @@
 
         function saveAsPhoto() {
             const btn = document.getElementById('btn-save-photo');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<span class="material-symbols-outlined">hourglass_empty</span> Сохранение...';
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<span class="material-symbols-outlined">hourglass_empty</span> Формируем фото...';
             btn.disabled = true;
 
-            const receiptElement = document.getElementById('receipt-content');
+            const target = document.getElementById('receipt-content');
             
-            html2canvas(receiptElement, {
-                useCORS: true,
-                backgroundColor: getComputedStyle(receiptElement).backgroundColor,
-                scale: 2 
-            }).then(canvas => {
+            html2canvas(target, { useCORS: true, scale: 2, backgroundColor: getComputedStyle(target).backgroundColor })
+            .then(canvas => {
                 const link = document.createElement('a');
-                link.download = 'TourMap_Receipt.png';
+                link.download = 'TourMap_Path.png';
                 link.href = canvas.toDataURL('image/png');
                 link.click();
                 
-                btn.innerHTML = '<span class="material-symbols-outlined">check</span> Успешно!';
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.disabled = false;
-                }, 2000);
+                btn.innerHTML = '<span class="material-symbols-outlined">check</span> Скачано!';
+                setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 2000);
             }).catch(err => {
-                alert('Не удалось сохранить чек. Возможно, браузер блокирует действие.');
-                btn.innerHTML = originalText;
-                btn.disabled = false;
+                alert('Не удалось сохранить чек.');
+                btn.innerHTML = orig; btn.disabled = false;
             });
         }
 
@@ -665,21 +630,19 @@
                 id: Date.now(),
                 imgUrl: state.currentImgBase64,
                 date: dateStr,
-                marks: state.visitedSquares.length
+                steps: state.steps,
+                dist: Math.floor(state.distance)
             });
 
-            try {
-                localStorage.setItem('tourmap_routes', JSON.stringify(state.routes));
-            } catch (e) {
-                alert('⚠️ Ошибка сохранения! Память браузера переполнена. Удалите старые карты с главной страницы.');
-            }
+            try { localStorage.setItem('tourmap_routes', JSON.stringify(state.routes)); } 
+            catch (e) { alert('⚠️ Ошибка сохранения! Удалите старые карты.'); }
 
             renderRoutes();
             switchView('view-home');
         }
 
         function deleteRoute(id) {
-            if (confirm('Вы уверены, что хотите удалить эту карту?')) {
+            if (confirm('Удалить эту запись?')) {
                 state.routes = state.routes.filter(r => r.id !== id);
                 localStorage.setItem('tourmap_routes', JSON.stringify(state.routes));
                 renderRoutes();
@@ -689,28 +652,27 @@
         function renderRoutes() {
             const container = document.getElementById('routes-container');
             if (state.routes.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color:var(--text-sec); margin-top:40px;">У вас пока нет сохраненных карт.<br>Нажмите "Добавить карту".</div>';
+                container.innerHTML = '<div style="text-align:center; color:var(--text-sec); margin-top:40px;">Нет сохраненных маршрутов.<br>Добавьте карту для старта.</div>';
                 return;
             }
-
             container.innerHTML = '';
-            [...state.routes].reverse().forEach((route, index) => {
-                const card = document.createElement('div');
-                card.className = 'route-card';
-                card.innerHTML = `
-                    <img src="${route.imgUrl}" class="route-card-img" alt="map">
+            [...state.routes].reverse().forEach((r, i) => {
+                const div = document.createElement('div');
+                div.className = 'route-card';
+                div.innerHTML = `
+                    <img src="${r.imgUrl}" class="route-card-img" alt="map">
                     <div class="route-card-info">
-                        <h3>Карта от ${route.date.split(' ')[0]}</h3>
-                        <p>${route.date.split(' ')[1]}</p>
-                        <p style="margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                            <span class="material-symbols-outlined" style="font-size: 16px;">blur_on</span> Отметок: ${route.marks}
+                        <h3>Маршрут от ${r.date.split(' ')[0]}</h3>
+                        <p>${r.date.split(' ')[1]}</p>
+                        <p style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13px;">
+                            <span style="color: var(--primary);">Шагов: ${r.steps}</span> • <span>${r.dist}м</span>
                         </p>
                     </div>
-                    <div class="delete-btn" onclick="deleteRoute(${route.id})" title="Удалить">
-                        <span class="material-symbols-outlined" style="font-size: 20px;">delete</span>
+                    <div class="delete-btn" onclick="deleteRoute(${r.id})">
+                        <span class="material-symbols-outlined">delete</span>
                     </div>
                 `;
-                container.appendChild(card);
+                container.appendChild(div);
             });
         }
     </script>
